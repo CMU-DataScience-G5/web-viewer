@@ -6,7 +6,9 @@ import { computeReport } from '../lib/report'
 import { navigate } from '../lib/router'
 import { loadSettings } from '../lib/settings'
 
-const EXPECTED_SECONDS = 240 // ~4 min on one L4 (docs/api_doc.md)
+// Measured server time per case on one L4; drives the progress bar. Unknown tasks fall back to the slowest.
+const EXPECTED_SECONDS: Record<string, number> = { lung_cancer: 240, lung_lobes: 15, lungs_covid: 105 }
+const expectedSeconds = (task: string) => EXPECTED_SECONDS[task] ?? 240
 const DEMO_CASE_URL = import.meta.env.VITE_DEMO_CASE_URL ?? (import.meta.env.DEV ? '/mock/sample' : '')
 
 type Phase = 'idle' | 'running' | 'saving' | 'error'
@@ -116,7 +118,7 @@ export default function UploadPage() {
   }
 
   const running = phase === 'running' || phase === 'saving'
-  const pct = Math.min(95, (elapsed / EXPECTED_SECONDS) * 100)
+  const pct = Math.min(95, (elapsed / expectedSeconds(task)) * 100)
   const taskLabels = tasks && task ? Object.entries(tasks.tasks[task] ?? {}).filter(([id]) => id !== '0') : []
 
   return (
@@ -206,7 +208,8 @@ export default function UploadPage() {
             </div>
           )}
           <div className="muted" style={{ fontSize: 12 }}>
-            About 4 min per case for lung_cancer (one L4 GPU). Concurrent submissions are queued.
+            About {fmtDuration(expectedSeconds(task))} per case for {task || 'the selected task'} (one L4 GPU).
+            Concurrent submissions are queued.
           </div>
           <div className="spacer" />
           <div className="row">
@@ -228,7 +231,7 @@ export default function UploadPage() {
             <h2>{phase === 'running' ? 'Segmenting…' : 'Building report…'}</h2>
             <span className="spacer" />
             <span className="mono muted">
-              {fmtDuration(elapsed)} / ~{fmtDuration(EXPECTED_SECONDS)}
+              {fmtDuration(elapsed)} / ~{fmtDuration(expectedSeconds(task))}
             </span>
           </div>
           <div className={phase === 'saving' ? 'progress indeterminate' : 'progress'}>
