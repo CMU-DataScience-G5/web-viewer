@@ -4,11 +4,14 @@ A browser UI for the segmentation API: upload a CT, view the result in 2D/3D, re
 
 | Page | What it does |
 |---|---|
-| **Upload** | Drag and drop a `.nii.gz` / `.nii` CT, pick a task from `/v1/tasks`, run `/v1/segment` (~4 min), with elapsed time and cancel. Opens the viewer when done. |
+| **Home** | Landing page: what the app does, the two models, how it works. |
+| **New scan** | Drag and drop a `.nii.gz` / `.nii` CT, pick a model from `/v1/tasks`, and start `/v1/segment`. The request runs in the background and the app moves to Cases. |
+| **Cases** | Running jobs with live progress on top, past segmentations below (kept in this browser's IndexedDB, including the uploaded CT, because the API returns masks but not CTs). Import a job by ID (`/v1/results/{job_id}`) and attach its CT later. |
 | **Viewer** | NiiVue three-plane view, single planes, and 3D (bone + segmentation). Lung / mediastinum / model / bone windows, mask opacity and toggle, live crosshair readout (mm, voxel, HU, class). The lesion list jumps the crosshair to each lesion. Download the mask or a screenshot. |
 | **Report** | Scan info, per-class volume, and a lesion table (volume, axis-aligned extent, centroid, slice range, mean HU). Print / save as PDF, export CSV or JSON. |
-| **History** | Past jobs kept in this browser (IndexedDB), including the uploaded CT, because the API returns masks but not CTs. Import a job by ID (`/v1/results/{job_id}`) and attach its CT later. |
 | **Settings** | API base URL and API key (kept in `localStorage`), connection test, local storage usage. |
+
+A segmentation takes up to ~4 minutes, so it does not block the page: `src/lib/runs.ts` holds the request outside any page component. While it runs you can open past cases; the top bar shows a timer on every page, and a toast announces the result. The request lives in the tab's memory, so reloading the tab stops waiting for it (the job still finishes on the server).
 
 The report is computed in the browser (a Web Worker) from the mask and the CT. Lesions are 26-connected components per class. Components under 0.05 mL are hidden by default but kept in the exports.
 
@@ -55,6 +58,6 @@ If the frontend is on a different origin than the API:
 
 - **Input:** NIfTI only, because that is what the API accepts. Convert DICOM first (for example with `dcm2niix`).
 - **Auth:** the API key sits in `localStorage` in plain text. That is fine for a demo or personal use. For real users, put proper login in front of the gateway (IAP or OIDC) instead of shared keys.
-- **Long requests:** `/v1/segment` is synchronous (~4 min). Keep the tab open. If the request drops, the job still finishes server-side; import it by job ID if you have it.
+- **Long requests:** `/v1/segment` is synchronous (~4 min). You can browse other pages meanwhile, but keep the tab open and do not reload it. If the request drops, the job still finishes server-side; import it by job ID if you have it.
 - **Local storage:** history lives in one browser and is lost if site data is cleared. CTs are 30–80 MB each.
 - **Measurements:** the "max axis" size is the axis-aligned extent, not a RECIST diameter. Research use only, not for diagnosis.

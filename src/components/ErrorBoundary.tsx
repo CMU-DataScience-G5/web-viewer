@@ -16,7 +16,7 @@ export default class ErrorBoundary extends Component<{ children: ReactNode }, { 
           <span>Page error: {this.state.error.message}</span>
           <div className="row">
             <button className="btn-sm" onClick={() => this.setState({ error: null })}>Retry</button>
-            <a className="btn btn-sm" href="#/history" onClick={() => this.setState({ error: null })}>Back to history</a>
+            <a className="btn btn-sm" href="#/history" onClick={() => this.setState({ error: null })}>Back to cases</a>
           </div>
         </div>
       </div>

@@ -4,6 +4,7 @@ import LesionTable from '../components/LesionTable'
 import NiiVueViewer, { RENDER_WINDOW, WINDOWS, type Layout, type LocationInfo, type ViewerHandle } from '../components/NiiVueViewer'
 import { fmtDate, fmtDuration, fmtMl, fmtMm, shortId } from '../lib/format'
 import { DEFAULT_MIN_LESION_ML } from '../lib/report'
+import { taskTitle } from '../lib/tasks'
 import { useJob } from '../lib/useJob'
 
 const LAYOUTS: { id: Layout; name: string }[] = [
@@ -37,7 +38,7 @@ export default function ViewerPage({ jobId }: { jobId: string }) {
     return (
       <div className="main">
         <div className="notice">
-          Job <span className="mono">{jobId}</span> is not in local history. You can import it by Job ID on the <a href="#/history">History</a> page.
+          Job <span className="mono">{jobId}</span> is not in local history. You can import it by Job ID on the <a href="#/history">Cases</a> page.
         </div>
       </div>
     )
@@ -140,8 +141,8 @@ export default function ViewerPage({ jobId }: { jobId: string }) {
           <dl className="kv">
             <dt>File</dt>
             <dd>{job.fileName}</dd>
-            <dt>Task</dt>
-            <dd>{job.task}</dd>
+            <dt>Model</dt>
+            <dd>{taskTitle(job.task)}</dd>
             <dt>Job</dt>
             <dd title={job.jobId}>{shortId(job.jobId)}</dd>
             <dt>Date</dt>

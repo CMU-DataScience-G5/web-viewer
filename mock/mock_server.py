@@ -38,7 +38,7 @@ TASKS = {
     "default": "lung_cancer",
     "tasks": {
         "lung_cancer": {"0": "background", "1": "cancer"},
-        "lung_lobes": {"0": "background", "1": "right upper", "2": "right middle", "3": "right lower", "4": "left upper", "5": "left lower"},
+        "lungs_covid": {"0": "background", "1": "left lung", "2": "right lung", "3": "infection"},
     },
 }
 

@@ -1,8 +1,9 @@
-// Minimal hash router: #/upload, #/viewer/<jobId>, #/report/<jobId>, #/history, #/settings
+// Minimal hash router: #/ (landing), #/upload, #/viewer/<jobId>, #/report/<jobId>, #/history, #/settings
 
 import { useEffect, useState } from 'react'
 
 export type Route =
+  | { page: 'home' }
   | { page: 'upload' }
   | { page: 'viewer'; jobId: string }
   | { page: 'report'; jobId: string }
@@ -12,8 +13,8 @@ export type Route =
 export function parseHash(hash: string): Route {
   const [page, id] = hash.replace(/^#\/?/, '').split('/')
   if ((page === 'viewer' || page === 'report') && id) return { page, jobId: decodeURIComponent(id) }
-  if (page === 'history' || page === 'settings') return { page }
-  return { page: 'upload' }
+  if (page === 'upload' || page === 'history' || page === 'settings') return { page }
+  return { page: 'home' }
 }
 
 export const navigate = (path: string) => {
@@ -23,7 +24,10 @@ export const navigate = (path: string) => {
 export function useRoute(): Route {
   const [route, setRoute] = useState(() => parseHash(window.location.hash))
   useEffect(() => {
-    const onChange = () => setRoute(parseHash(window.location.hash))
+    const onChange = () => {
+      setRoute(parseHash(window.location.hash))
+      window.scrollTo(0, 0)
+    }
     window.addEventListener('hashchange', onChange)
     return () => window.removeEventListener('hashchange', onChange)
   }, [])

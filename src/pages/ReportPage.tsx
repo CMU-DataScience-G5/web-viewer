@@ -3,6 +3,7 @@ import LesionTable from '../components/LesionTable'
 import { fmtDate, fmtDuration, fmtMl, fmtMm, shortId } from '../lib/format'
 import { labelCss } from '../lib/labels'
 import { DEFAULT_MIN_LESION_ML, type Report } from '../lib/report'
+import { taskTitle } from '../lib/tasks'
 import { useJob } from '../lib/useJob'
 
 function download(name: string, text: string, type: string) {
@@ -28,7 +29,7 @@ export default function ReportPage({ jobId }: { jobId: string }) {
   if (state === 'missing')
     return (
       <div className="notice">
-        Job <span className="mono">{jobId}</span> is not in local history. You can import it by Job ID on the <a href="#/history">History</a> page.
+        Job <span className="mono">{jobId}</span> is not in local history. You can import it by Job ID on the <a href="#/history">Cases</a> page.
       </div>
     )
   if (!job) return <div className="notice error">{error}</div>
@@ -78,7 +79,7 @@ export default function ReportPage({ jobId }: { jobId: string }) {
           <div>
             <h1>CT Segmentation Report</h1>
             <div className="muted" style={{ marginTop: 4 }}>
-              Automated segmentation · Swin UNETR · {job.task}
+              Automated segmentation · Swin UNETR · {taskTitle(job.task)}
             </div>
           </div>
           <dl className="kv" style={{ alignContent: 'start' }}>

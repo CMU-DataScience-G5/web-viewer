@@ -1,17 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
-import { ApiError, base64ToBlob, getTasks, segment, type TasksResponse } from '../lib/api'
-import { putJob } from '../lib/db'
+import { getTasks, type TasksResponse } from '../lib/api'
 import { fmtBytes, fmtDuration } from '../lib/format'
-import { computeReport } from '../lib/report'
+import { labelCss } from '../lib/labels'
 import { navigate } from '../lib/router'
+import { activeRuns, startRun, useRuns } from '../lib/runs'
 import { loadSettings } from '../lib/settings'
+import { expectedSeconds, taskBlurb, taskColor, taskTitle } from '../lib/tasks'
 
-// Measured server time per case on one L4; drives the progress bar. Unknown tasks fall back to the slowest.
-const EXPECTED_SECONDS: Record<string, number> = { lung_cancer: 240, lung_lobes: 15, lungs_covid: 105 }
-const expectedSeconds = (task: string) => EXPECTED_SECONDS[task] ?? 240
 const DEMO_CASE_URL = import.meta.env.VITE_DEMO_CASE_URL ?? (import.meta.env.DEV ? '/mock/sample' : '')
-
-type Phase = 'idle' | 'running' | 'saving' | 'error'
 
 const isNifti = (name: string) => /\.nii(\.gz)?$/i.test(name)
 
@@ -21,14 +17,12 @@ export default function UploadPage() {
   const [task, setTask] = useState('')
   const [file, setFile] = useState<File | null>(null)
   const [fileError, setFileError] = useState('')
-  const [phase, setPhase] = useState<Phase>('idle')
   const [error, setError] = useState('')
-  const [elapsed, setElapsed] = useState(0)
   const [over, setOver] = useState(false)
   const [demoAvailable, setDemoAvailable] = useState(false)
-  const abortRef = useRef<AbortController | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const hasKey = !!loadSettings().apiKey
+  const running = activeRuns(useRuns()).length
 
   useEffect(() => {
     getTasks()
@@ -40,15 +34,7 @@ export default function UploadPage() {
     if (DEMO_CASE_URL) {
       fetch(DEMO_CASE_URL, { method: 'HEAD' }).then((r) => setDemoAvailable(r.ok)).catch(() => {})
     }
-    return () => abortRef.current?.abort()
   }, [])
-
-  useEffect(() => {
-    if (phase !== 'running') return
-    const t0 = Date.now()
-    const id = setInterval(() => setElapsed((Date.now() - t0) / 1000), 500)
-    return () => clearInterval(id)
-  }, [phase])
 
   function pick(f: File | undefined | null) {
     setError('')
@@ -74,59 +60,20 @@ export default function UploadPage() {
     }
   }
 
-  async function run() {
+  // The request runs in the background (lib/runs.ts); Cases shows its progress next to past results.
+  function run() {
     if (!file || !task) return
-    const controller = new AbortController()
-    abortRef.current = controller
-    setPhase('running')
-    setElapsed(0)
-    setError('')
-    try {
-      const res = await segment(file, task, controller.signal)
-      setPhase('saving')
-      const mask = base64ToBlob(res.mask_b64)
-      let report
-      try {
-        report = await computeReport(mask, file, res.labels)
-      } catch {
-        report = undefined // the viewer recomputes on open
-      }
-      await putJob({
-        jobId: res.job_id,
-        createdAt: Date.now(),
-        fileName: file.name,
-        task: res.task,
-        labels: res.labels,
-        shape: res.shape,
-        seconds: res.seconds,
-        voxelsPerLabel: res.voxels_per_label,
-        ct: file,
-        mask,
-        report,
-      })
-      navigate(`/viewer/${res.job_id}`)
-    } catch (e) {
-      if ((e as Error).name === 'AbortError') {
-        setPhase('idle')
-        return
-      }
-      setError(e instanceof ApiError ? e.message : `Something went wrong: ${(e as Error).message}`)
-      setPhase('error')
-    } finally {
-      abortRef.current = null
-    }
+    startRun(file, task)
+    navigate('/history')
   }
-
-  const running = phase === 'running' || phase === 'saving'
-  const pct = Math.min(95, (elapsed / expectedSeconds(task)) * 100)
-  const taskLabels = tasks && task ? Object.entries(tasks.tasks[task] ?? {}).filter(([id]) => id !== '0') : []
 
   return (
     <div className="stack">
       <div className="page-head">
         <div>
-          <h1>Upload CT</h1>
-          <p>Upload a 3D chest CT (NIfTI) to run Swin UNETR segmentation on a cloud GPU. The viewer opens when it finishes.</p>
+          <span className="kicker">New scan</span>
+          <h1>Segment a chest CT</h1>
+          <p>Choose a scan and a model. The segmentation runs on a cloud GPU while you keep working.</p>
         </div>
       </div>
 
@@ -136,117 +83,137 @@ export default function UploadPage() {
         </div>
       )}
       {tasksError && hasKey && <div className="notice error">Could not load the model list: {tasksError}</div>}
+      {running > 0 && (
+        <div className="notice notice-live">
+          <span className="spinner" aria-hidden />
+          {running === 1 ? 'A segmentation is' : `${running} segmentations are`} already running. New submissions wait in a queue.{' '}
+          <a href="#/history">Follow the progress in Cases</a>
+        </div>
+      )}
 
-      <div className="grid-2">
-        <div className="card stack">
-          <h3>1 · Choose a file</h3>
-          <div
-            className={over ? 'dropzone over' : 'dropzone'}
-            onClick={() => !running && inputRef.current?.click()}
-            onDragOver={(e) => {
-              e.preventDefault()
-              setOver(true)
-            }}
-            onDragLeave={() => setOver(false)}
-            onDrop={(e) => {
-              e.preventDefault()
-              setOver(false)
-              if (!running) pick(e.dataTransfer.files[0])
-            }}
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => e.key === 'Enter' && inputRef.current?.click()}
-          >
-            <span className="big">Drop a file here, or click to browse</span>
-            <span className="muted">.nii.gz / .nii · single 3D volume · HU values</span>
-            <input
-              ref={inputRef}
-              type="file"
-              accept=".nii,.gz,.nii.gz"
-              hidden
-              onChange={(e) => pick(e.target.files?.[0])}
-            />
-          </div>
-          {fileError && <div className="notice error">{fileError}</div>}
-          {file && (
+      <div className="upload-grid">
+        <section className="card stack">
+          <h3>
+            <span className="step-dot">1</span> Scan
+          </h3>
+          {!file ? (
+            <div
+              className={over ? 'dropzone over' : 'dropzone'}
+              onClick={() => inputRef.current?.click()}
+              onDragOver={(e) => {
+                e.preventDefault()
+                setOver(true)
+              }}
+              onDragLeave={() => setOver(false)}
+              onDrop={(e) => {
+                e.preventDefault()
+                setOver(false)
+                pick(e.dataTransfer.files[0])
+              }}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => e.key === 'Enter' && inputRef.current?.click()}
+            >
+              <svg className="drop-icon" viewBox="0 0 48 48" aria-hidden>
+                <path d="M24 32V12m0 0-8 8m8-8 8 8" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M10 30v4a4 4 0 0 0 4 4h20a4 4 0 0 0 4-4v-4" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+              </svg>
+              <span className="big">Drop a CT here, or click to browse</span>
+              <span className="muted">.nii.gz or .nii · one 3D volume · HU values</span>
+            </div>
+          ) : (
             <div className="file-chip">
-              <span className="mono">{file.name}</span>
-              <span className="muted mono">{fmtBytes(file.size)}</span>
-              <span className="spacer" />
-              {!running && (
-                <button className="btn-sm btn-ghost" onClick={() => setFile(null)}>
-                  Remove
-                </button>
-              )}
+              <span className="file-icon" aria-hidden>
+                CT
+              </span>
+              <div className="file-text">
+                <span className="mono">{file.name}</span>
+                <span className="muted mono">{fmtBytes(file.size)}</span>
+              </div>
+              <button className="btn-sm" onClick={() => inputRef.current?.click()}>
+                Replace
+              </button>
+              <button className="btn-sm btn-ghost" onClick={() => setFile(null)}>
+                Remove
+              </button>
             </div>
           )}
+          <input ref={inputRef} type="file" accept=".nii,.gz,.nii.gz" hidden onChange={(e) => {
+            pick(e.target.files?.[0])
+            e.target.value = ''
+          }} />
+          {fileError && <div className="notice error">{fileError}</div>}
           {demoAvailable && !file && (
             <button className="btn-sm" onClick={loadDemo} style={{ alignSelf: 'flex-start' }}>
               Load demo case
             </button>
           )}
-        </div>
+          <p className="faint hint">Have DICOM? Convert it to NIfTI first, for example with dcm2niix.</p>
+        </section>
 
-        <div className="card stack">
-          <h3>2 · Choose a model</h3>
-          <label className="field">
-            Segmentation task
-            <select value={task} onChange={(e) => setTask(e.target.value)} disabled={!tasks || running}>
-              {!tasks && <option>—</option>}
-              {tasks &&
-                Object.keys(tasks.tasks).map((t) => (
-                  <option key={t} value={t}>
-                    {t}
-                    {t === tasks.default ? ' (default)' : ''}
-                  </option>
-                ))}
-            </select>
-          </label>
-          {taskLabels.length > 0 && (
-            <div className="muted" style={{ fontSize: 12 }}>
-              Output classes: {taskLabels.map(([, name]) => name).join(' · ')}
+        <section className="card stack">
+          <h3>
+            <span className="step-dot">2</span> Model
+          </h3>
+          {!tasks && <div className="muted">{hasKey && !tasksError ? 'Loading models…' : 'Connect the API to see the available models.'}</div>}
+          {tasks && (
+            <div className="task-list" role="radiogroup" aria-label="Segmentation task">
+              {Object.entries(tasks.tasks).map(([id, labels]) => {
+                const classes = Object.entries(labels).filter(([k]) => k !== '0')
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    role="radio"
+                    aria-checked={task === id}
+                    className={task === id ? 'task-card on' : 'task-card'}
+                    style={{ '--task': taskColor(id) } as React.CSSProperties}
+                    onClick={() => setTask(id)}
+                  >
+                    <span className="task-radio" aria-hidden />
+                    <span className="task-main">
+                      <span className="task-title">
+                        {taskTitle(id)}
+                        {id === tasks.default && <span className="faint"> · default</span>}
+                      </span>
+                      <span className="muted">{taskBlurb(id) || id}</span>
+                      <span className="chips">
+                        {classes.map(([k, name]) => (
+                          <span key={k} className="chip">
+                            <i style={{ background: labelCss(Number(k)) }} />
+                            {name}
+                          </span>
+                        ))}
+                      </span>
+                    </span>
+                    <span className="task-time mono">~{fmtDuration(expectedSeconds(id))}</span>
+                  </button>
+                )
+              })}
             </div>
           )}
-          <div className="muted" style={{ fontSize: 12 }}>
-            About {fmtDuration(expectedSeconds(task))} per case for {task || 'the selected task'} (one L4 GPU).
-            Concurrent submissions are queued.
-          </div>
-          <div className="spacer" />
-          <div className="row">
-            <button className="btn-primary" onClick={run} disabled={!file || !task || running}>
-              Run segmentation
-            </button>
-            {running && phase === 'running' && (
-              <button className="btn-ghost" onClick={() => abortRef.current?.abort()}>
-                Cancel
-              </button>
-            )}
-          </div>
-        </div>
+        </section>
       </div>
 
-      {running && (
-        <div className="card stack">
-          <div className="row">
-            <h2>{phase === 'running' ? 'Segmenting…' : 'Building report…'}</h2>
-            <span className="spacer" />
-            <span className="mono muted">
-              {fmtDuration(elapsed)} / ~{fmtDuration(expectedSeconds(task))}
-            </span>
-          </div>
-          <div className={phase === 'saving' ? 'progress indeterminate' : 'progress'}>
-            <div style={{ width: `${pct}%` }} />
-          </div>
-          <div className="steps">
-            <span className="done">Upload</span>
-            <span className={phase === 'running' ? 'now' : 'done'}>Preprocess · GPU inference · map back to CT</span>
-            <span className={phase === 'saving' ? 'now' : ''}>Save and report</span>
-          </div>
-          <div className="faint" style={{ fontSize: 12 }}>
-            Keep this page open. Cancel only stops waiting; the job still finishes on the server.
-          </div>
+      <div className="run-bar">
+        <div className="run-bar-text">
+          {file && task ? (
+            <>
+              <strong>
+                {file.name} → {taskTitle(task)}
+              </strong>
+              <span className="muted">
+                About {fmtDuration(expectedSeconds(task))} on one L4 GPU. You can browse your cases while it runs; keep this tab open.
+              </span>
+            </>
+          ) : (
+            <span className="muted">Choose a scan and a model to continue.</span>
+          )}
         </div>
-      )}
+        <button className="btn-primary btn-lg" onClick={run} disabled={!file || !task}>
+          Run segmentation <span aria-hidden>→</span>
+        </button>
+      </div>
 
       {error && <div className="notice error">{error}</div>}
     </div>
