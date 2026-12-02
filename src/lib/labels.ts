@@ -2,7 +2,7 @@
 
 const PALETTE: [number, number, number][] = [
   [0, 0, 0], // 0 background (transparent)
-  [255, 72, 72], // 1  e.g. cancer / left lung
+  [255, 72, 72], // 1  e.g. cancer / right upper lobe
   [255, 196, 64], // 2
   [72, 200, 255], // 3
   [140, 230, 120], // 4

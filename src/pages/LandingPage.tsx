@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import HeroVisual from '../components/HeroVisual'
-import Logo, { BRAND } from '../components/Logo'
+import Logo, { Wordmark } from '../components/Logo'
 import { listJobs } from '../lib/db'
 import { fmtDuration } from '../lib/format'
 import { labelCss } from '../lib/labels'
@@ -9,6 +9,7 @@ import { expectedSeconds, taskBlurb, taskColor, taskTitle } from '../lib/tasks'
 // Shown before the API is connected; the upload page always uses the live list from /v1/tasks.
 const MODELS: { task: string; classes: string[] }[] = [
   { task: 'lung_cancer', classes: ['cancer'] },
+  { task: 'lung_lobes', classes: ['right upper', 'right middle', 'right lower', 'left upper', 'left lower'] },
   { task: 'lungs_covid', classes: ['left lung', 'right lung', 'infection'] },
 ]
 
@@ -47,7 +48,7 @@ export default function LandingPage() {
             Chest CT segmentation, <span className="grad-text">measured in minutes.</span>
           </h1>
           <p className="lede">
-            Upload a 3D CT scan and get lung tumor or COVID-19 infection masks from a transformer model running on a cloud GPU. Review them in
+            Upload a 3D CT scan and get tumor, lobe or COVID-19 infection masks from a transformer model running on a cloud GPU. Review them in
             2D and 3D, then export a quantitative report.
           </p>
           <div className="hero-cta">
@@ -60,11 +61,11 @@ export default function LandingPage() {
           </div>
           <dl className="hero-stats">
             <div>
-              <dt>2</dt>
+              <dt>3</dt>
               <dd>segmentation models</dd>
             </div>
             <div>
-              <dt>2 – 4 min</dt>
+              <dt>15 s – 4 min</dt>
               <dd>per scan on one L4 GPU</dd>
             </div>
             <div>
@@ -79,7 +80,7 @@ export default function LandingPage() {
       <section className="band">
         <header className="band-head">
           <span className="kicker">Models</span>
-          <h2>Two models, one upload</h2>
+          <h2>Three models, one upload</h2>
           <p>Pick the question you want answered. Each model returns a mask on the original CT grid.</p>
         </header>
         <div className="model-grid">
@@ -143,7 +144,7 @@ export default function LandingPage() {
 
       <section className="cta-band">
         <h2>Ready when your scan is.</h2>
-        <p>Bring a NIfTI file. Results arrive in two to four minutes.</p>
+        <p>Bring a NIfTI file. The fastest model answers in about 15 seconds.</p>
         <a className="btn btn-primary btn-lg" href="#/upload">
           Start a segmentation <span aria-hidden>→</span>
         </a>
@@ -151,7 +152,7 @@ export default function LandingPage() {
 
       <footer className="footer">
         <span className="brand">
-          <Logo size={22} /> {BRAND}
+          <Logo height={34} /> <Wordmark />
         </span>
         <span>Research and teaching use only. Not a medical device and not a basis for diagnosis.</span>
         <a href="#/settings">Connect the API</a>

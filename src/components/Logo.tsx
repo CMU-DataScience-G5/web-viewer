@@ -1,19 +1,19 @@
-/** Brand mark: a scan ring around two lungs, one of them segmented. */
-export default function Logo({ size = 28 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden>
-      <defs>
-        <linearGradient id="logo-g" x1="0" y1="0" x2="1" y2="1">
-          <stop stopColor="#ff5d5d" />
-          <stop offset="0.55" stopColor="#ff8f3f" />
-          <stop offset="1" stopColor="#ffc94a" />
-        </linearGradient>
-      </defs>
-      <circle cx="16" cy="16" r="13.5" fill="none" stroke="url(#logo-g)" strokeWidth="2.6" />
-      <rect x="8.6" y="9.4" width="6" height="13.2" rx="3" fill="#f1f3fa" opacity="0.92" />
-      <rect x="17.4" y="9.4" width="6" height="13.2" rx="3" fill="url(#logo-g)" />
-    </svg>
-  )
+import mark from '../assets/brand/logo-mark.webp'
+
+export const BRAND = 'Lordphone View'
+
+const MARK_RATIO = 328 / 240 // width / height of logo-mark.webp
+
+/** Brand mark: the illustration from the product logo, cut out for the dark UI. */
+export default function Logo({ height = 40 }: { height?: number }) {
+  return <img className="logo-mark" src={mark} alt="" width={Math.round(height * MARK_RATIO)} height={height} />
 }
 
-export const BRAND = 'CTseg'
+/** Product name set like the logo: "View" in the logo's blue. */
+export function Wordmark() {
+  return (
+    <span className="wordmark">
+      Lordphone <b>View</b>
+    </span>
+  )
+}

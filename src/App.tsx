@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect } from 'react'
 import ErrorBoundary from './components/ErrorBoundary'
-import Logo, { BRAND } from './components/Logo'
+import Logo, { BRAND, Wordmark } from './components/Logo'
 import Toasts from './components/Toasts'
 import { fmtDuration } from './lib/format'
 import { useRoute } from './lib/router'
@@ -52,9 +52,9 @@ export default function App() {
   return (
     <div className={route.page === 'home' ? 'app app-home' : 'app'}>
       <header className="topbar no-print">
-        <a className="brand" href="#/">
+        <a className="brand" href="#/" aria-label={BRAND}>
           <Logo />
-          {BRAND}
+          <Wordmark />
         </a>
         <nav className="nav">
           {NAV.map((n) => (

@@ -352,7 +352,7 @@ label.field { display: flex; flex-direction: column; gap: 7px; font-size: 12px; 
 .band-head h2, .cta-band h2 { font: 720 clamp(28px, 3.4vw, 42px)/1.1 var(--display); letter-spacing: -0.025em; }
 .band-head p { margin: 12px 0 0; font-size: 16px; color: var(--muted); }
 .model-grid, .steps-grid, .feature-grid { display: grid; gap: 16px; }
-.model-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.model-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .model-card {
   --task: var(--violet);
   position: relative; display: flex; flex-direction: column; gap: 10px; padding: 26px 24px 24px; text-decoration: none;
@@ -389,6 +389,9 @@ label.field { display: flex; flex-direction: column; gap: 7px; font-size: 12px; 
 .cta-band p { margin: 0 0 10px; color: var(--muted); font-size: 16px; }
 .footer { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; padding-top: 40px; padding-bottom: 44px; font-size: 13px; color: var(--faint); }
 .footer .brand { font-size: 16px; color: var(--text); }
+.logo-mark { display: block; flex: none; filter: drop-shadow(0 0 10px rgba(72, 160, 255, 0.28)); } /* a faint halo keeps the dark hair readable on the dark bar */
+.wordmark { white-space: nowrap; }
+.wordmark b { font-weight: inherit; color: #3aa0ff; } /* the blue of "View" in the logo */
 .footer span:nth-child(2) { flex: 1; min-width: 240px; }
 .footer a { color: var(--muted); }
 

@@ -49,12 +49,11 @@ export default function HeroVisual() {
             <path d={lung} fill="#05070d" />
             <path d={lung} transform="translate(520 0) scale(-1 1)" fill="#05070d" />
 
-            {/* viewer-left lung: lung mask with infection patches */}
+            {/* viewer-left lung: lobes */}
             <g clipPath="url(#hv-l)" className="hv-mask">
-              <rect x="60" y="100" width="190" height="240" fill="#8ce678" fillOpacity="0.4" />
-              <ellipse cx="118" cy="262" rx="34" ry="24" fill="#48c8ff" />
-              <ellipse cx="182" cy="168" rx="22" ry="17" fill="#48c8ff" />
-              <ellipse cx="170" cy="290" rx="16" ry="11" fill="#48c8ff" />
+              <rect x="60" y="100" width="190" height="88" fill="#48c8ff" />
+              <rect x="60" y="188" width="190" height="60" fill="#8ce678" />
+              <rect x="60" y="248" width="190" height="90" fill="#c882ff" />
             </g>
             {/* viewer-right lung: lung + lesion */}
             <g clipPath="url(#hv-r)" className="hv-mask">
@@ -80,7 +79,7 @@ export default function HeroVisual() {
             <i style={{ background: '#ff4848' }} /> Lesion 1 <b>3.2 mL</b>
           </div>
           <div className="hv-chip hv-chip-b">
-            <i style={{ background: '#48c8ff' }} /> Infection <b>3 regions</b>
+            <i style={{ background: '#48c8ff' }} /> Lobes <b>5 classes</b>
           </div>
           <div className="hv-chip hv-chip-c">
             HU <b>38</b> · class <b>cancer</b>

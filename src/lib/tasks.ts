@@ -6,7 +6,8 @@ type TaskInfo = { title: string; blurb: string; seconds: number; color: string }
 // Seconds are measured server time per case on one L4 GPU; they drive the progress bars.
 const TASK_INFO: Record<string, TaskInfo> = {
   lung_cancer: { title: 'Lung cancer', blurb: 'Finds and outlines lung tumors.', seconds: 240, color: '#ff5d5d' },
-  lungs_covid: { title: 'COVID-19', blurb: 'Left lung, right lung and infected regions.', seconds: 105, color: '#45d0ff' },
+  lung_lobes: { title: 'Lung lobes', blurb: 'Splits the lungs into their five lobes.', seconds: 15, color: '#45d0ff' },
+  lungs_covid: { title: 'COVID-19', blurb: 'Left lung, right lung and infected regions.', seconds: 105, color: '#ffc94a' },
 }
 
 const SLOWEST = 240

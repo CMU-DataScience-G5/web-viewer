@@ -1,10 +1,12 @@
-# Web frontend
+<img src="src/assets/brand/lordphone-view-logo.webp" alt="Lordphone View" width="420" />
+
+# Lordphone View: web frontend
 
 A browser UI for the segmentation API: upload a CT, view the result in 2D/3D, read a report, and reopen past cases. It is a static React + [NiiVue](https://github.com/niivue/niivue) app that calls the gateway's existing `/v1/*` endpoints ([API docs](https://github.com/CMU-DataScience-G5/cloud_infra/blob/main/docs/api_doc.md)). The backend (GKE gateway → controller → Triton) lives in [CMU-DataScience-G5/cloud_infra](https://github.com/CMU-DataScience-G5/cloud_infra).
 
 | Page | What it does |
 |---|---|
-| **Home** | Landing page: what the app does, the two models, how it works. |
+| **Home** | Landing page: what the app does, the three models, how it works. |
 | **New scan** | Drag and drop a `.nii.gz` / `.nii` CT, pick a model from `/v1/tasks`, and start `/v1/segment`. **View original** shows the chosen CT in three planes before you run it. The request runs in the background and the app moves to the run page. |
 | **Run** (`#/run/<id>`) | Where you wait: the original CT in axial, coronal and sagittal slices, with the run's progress on top. When the job finishes, the same strip opens the segmentation. Also reachable from a running job's **View original** button in Cases. |
 | **Cases** | Running jobs with live progress on top, past segmentations below (kept in this browser's IndexedDB, including the uploaded CT, because the API returns masks but not CTs). Import a job by ID (`/v1/results/{job_id}`) and attach its CT later. |
