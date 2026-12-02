@@ -42,9 +42,9 @@ function Toast({ run }: { run: Run }) {
   )
 }
 
-/** Announces finished and failed runs on every page except Cases, which shows them inline. */
-export default function Toasts({ hidden }: { hidden: boolean }) {
-  const runs = useRuns().filter((r) => r.toast)
+/** Announces finished and failed runs on every page except Cases and the run's own page, which show them inline. */
+export default function Toasts({ hidden, skipRunId }: { hidden: boolean; skipRunId?: string }) {
+  const runs = useRuns().filter((r) => r.toast && r.id !== skipRunId)
   if (hidden || runs.length === 0) return null
   return (
     <div className="toasts no-print">

@@ -1,6 +1,6 @@
 // Segmentation runs in progress. /v1/segment is one long synchronous request (up to ~4 minutes),
-// so the request lives here, outside any page: the user can leave the upload page, browse past
-// cases, and come back. Runs are in memory only; reloading the tab drops the waiting request
+// so the request lives here, outside any page: the user can look through the original CT on the
+// run page, browse past cases, and come back. Runs are in memory only; reloading the tab drops the waiting request
 // (the job still finishes on the server and can be imported by Job ID).
 
 import { useEffect, useState, useSyncExternalStore } from 'react'
@@ -10,6 +10,7 @@ import { computeReport } from './report'
 
 export type Run = {
   id: string // local id; the server's job id is only known when the request returns
+  file: File // kept so the original CT can be viewed while waiting
   fileName: string
   fileSize: number
   task: string
@@ -46,7 +47,7 @@ export function startRun(file: File, task: string): string {
   const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
   const controller = new AbortController()
   controllers.set(id, controller)
-  set([{ id, fileName: file.name, fileSize: file.size, task, startedAt: Date.now(), phase: 'running', toast: false }, ...runs])
+  set([{ id, file, fileName: file.name, fileSize: file.size, task, startedAt: Date.now(), phase: 'running', toast: false }, ...runs])
   ;(async () => {
     try {
       const res = await segment(file, task, controller.signal)
@@ -102,6 +103,8 @@ const subscribe = (fn: () => void) => {
 }
 
 export const useRuns = () => useSyncExternalStore(subscribe, () => runs)
+
+export const useRun = (id: string) => useRuns().find((r) => r.id === id)
 
 export const activeRuns = (list: Run[]) => list.filter(isActive)
 

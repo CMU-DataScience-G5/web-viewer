@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { getTasks, type TasksResponse } from '../lib/api'
 import { fmtBytes, fmtDuration } from '../lib/format'
 import { labelCss } from '../lib/labels'
@@ -6,6 +6,9 @@ import { navigate } from '../lib/router'
 import { activeRuns, startRun, useRuns } from '../lib/runs'
 import { loadSettings } from '../lib/settings'
 import { expectedSeconds, taskBlurb, taskColor, taskTitle } from '../lib/tasks'
+
+// Loaded on demand: NiiVue is large and only needed once the user asks to see the scan.
+const OriginalViewer = lazy(() => import('../components/OriginalViewer'))
 
 const DEMO_CASE_URL = import.meta.env.VITE_DEMO_CASE_URL ?? (import.meta.env.DEV ? '/mock/sample' : '')
 
@@ -19,6 +22,7 @@ export default function UploadPage() {
   const [fileError, setFileError] = useState('')
   const [error, setError] = useState('')
   const [over, setOver] = useState(false)
+  const [preview, setPreview] = useState(false)
   const [demoAvailable, setDemoAvailable] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
   const hasKey = !!loadSettings().apiKey
@@ -60,11 +64,11 @@ export default function UploadPage() {
     }
   }
 
-  // The request runs in the background (lib/runs.ts); Cases shows its progress next to past results.
+  // The request runs in the background (lib/runs.ts). The user waits on the run page, with the
+  // original scan in view; Cases shows the same progress next to past results.
   function run() {
     if (!file || !task) return
-    startRun(file, task)
-    navigate('/history')
+    navigate(`/run/${startRun(file, task)}`)
   }
 
   return (
@@ -73,7 +77,7 @@ export default function UploadPage() {
         <div>
           <span className="kicker">New scan</span>
           <h1>Segment a chest CT</h1>
-          <p>Choose a scan and a model. The segmentation runs on a cloud GPU while you keep working.</p>
+          <p>Choose a scan and a model. The segmentation runs on a cloud GPU while you look through the original scan.</p>
         </div>
       </div>
 
@@ -91,7 +95,7 @@ export default function UploadPage() {
         </div>
       )}
 
-      <div className="upload-grid">
+      <div className={preview && file ? 'upload-grid previewing' : 'upload-grid'}>
         <section className="card stack">
           <h3>
             <span className="step-dot">1</span> Scan
@@ -130,12 +134,28 @@ export default function UploadPage() {
                 <span className="mono">{file.name}</span>
                 <span className="muted mono">{fmtBytes(file.size)}</span>
               </div>
+              <button className={preview ? 'btn-sm on' : 'btn-sm'} onClick={() => setPreview((p) => !p)} aria-expanded={preview}>
+                {preview ? 'Hide original' : 'View original'}
+              </button>
               <button className="btn-sm" onClick={() => inputRef.current?.click()}>
                 Replace
               </button>
-              <button className="btn-sm btn-ghost" onClick={() => setFile(null)}>
+              <button
+                className="btn-sm btn-ghost"
+                onClick={() => {
+                  setFile(null)
+                  setPreview(false)
+                }}
+              >
                 Remove
               </button>
+            </div>
+          )}
+          {file && preview && (
+            <div className="preview-frame">
+              <Suspense fallback={<div className="empty">Loading viewer…</div>}>
+                <OriginalViewer ct={file} />
+              </Suspense>
             </div>
           )}
           <input ref={inputRef} type="file" accept=".nii,.gz,.nii.gz" hidden onChange={(e) => {
@@ -203,7 +223,7 @@ export default function UploadPage() {
                 {file.name} → {taskTitle(task)}
               </strong>
               <span className="muted">
-                About {fmtDuration(expectedSeconds(task))} on one L4 GPU. You can browse your cases while it runs; keep this tab open.
+                About {fmtDuration(expectedSeconds(task))} on one L4 GPU. The original scan stays on screen while you wait; keep this tab open.
               </span>
             </>
           ) : (

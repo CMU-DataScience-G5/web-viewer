@@ -26,12 +26,13 @@ export type ViewerHandle = {
 
 type Props = {
   ct?: Blob
-  mask: Blob
-  labels: Record<string, string>
+  /** Omit to show the original CT alone (before a segmentation exists). */
+  mask?: Blob
+  labels?: Record<string, string>
   layout: Layout
   windowId: string
-  maskOpacity: number
-  maskVisible: boolean
+  maskOpacity?: number
+  maskVisible?: boolean
   onLocation?: (info: LocationInfo) => void
   ref?: Ref<ViewerHandle>
 }
@@ -43,12 +44,12 @@ const SLICE: Record<Exclude<Layout, 'mpr'>, SLICE_TYPE> = {
   render: SLICE_TYPE.RENDER,
 }
 
-export default function NiiVueViewer({ ct, mask, labels, layout, windowId, maskOpacity, maskVisible, onLocation, ref }: Props) {
+export default function NiiVueViewer({ ct, mask, labels = {}, layout, windowId, maskOpacity = 0.55, maskVisible = true, onLocation, ref }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const nvRef = useRef<Niivue | null>(null)
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
   const [error, setError] = useState('')
-  const maskIdx = ct ? 1 : 0
+  const maskIdx = mask ? (ct ? 1 : 0) : -1
   const onLocationRef = useRef(onLocation)
   onLocationRef.current = onLocation
 
@@ -76,10 +77,13 @@ export default function NiiVueViewer({ ct, mask, labels, layout, windowId, maskO
         if (ct) {
           images.push(await NVImage.loadFromUrl({ url: 'ct.nii.gz', name: 'ct.nii.gz', buffer: await ct.arrayBuffer(), colormap: 'gray', cal_min: w.min, cal_max: w.max }))
         }
-        images.push(await NVImage.loadFromUrl({ url: 'mask.nii.gz', name: 'mask.nii.gz', buffer: await mask.arrayBuffer(), opacity: ct ? maskOpacity : 1 }))
+        if (mask) {
+          images.push(await NVImage.loadFromUrl({ url: 'mask.nii.gz', name: 'mask.nii.gz', buffer: await mask.arrayBuffer(), opacity: ct ? maskOpacity : 1 }))
+        }
+        if (images.length === 0) throw new Error('nothing to show')
         if (cancelled) return
         images.forEach((img) => nv.addVolume(img))
-        nv.volumes[maskIdx].setColormapLabel(niivueLabelColormap(labels))
+        if (maskIdx >= 0) nv.volumes[maskIdx].setColormapLabel(niivueLabelColormap(labels))
         nv.setInterpolation(false)
         nv.onLocationChange = (loc: unknown) => {
           const d = loc as { mm: number[]; vox: number[]; values: { value: number }[] }
@@ -87,7 +91,7 @@ export default function NiiVueViewer({ ct, mask, labels, layout, windowId, maskO
             mm: Array.from(d.mm).slice(0, 3),
             vox: Array.from(d.vox),
             hu: ct ? d.values?.[0]?.value ?? null : null,
-            label: d.values?.[maskIdx]?.value ?? null,
+            label: maskIdx >= 0 ? d.values?.[maskIdx]?.value ?? null : null,
           })
         }
         applyLayout(nv, layout)
@@ -116,7 +120,7 @@ export default function NiiVueViewer({ ct, mask, labels, layout, windowId, maskO
 
   useEffect(() => {
     const nv = nvRef.current
-    if (!nv || status !== 'ready' || !ct || nv.volumes.length < 2) return
+    if (!nv || status !== 'ready' || !ct || nv.volumes.length < 1) return
     const w = layout === 'render' ? RENDER_WINDOW : WINDOWS.find((x) => x.id === windowId) ?? WINDOWS[0]
     nv.volumes[0].cal_min = w.min
     nv.volumes[0].cal_max = w.max
@@ -125,7 +129,7 @@ export default function NiiVueViewer({ ct, mask, labels, layout, windowId, maskO
 
   useEffect(() => {
     const nv = nvRef.current
-    if (!nv || status !== 'ready' || nv.volumes.length <= maskIdx) return
+    if (!nv || status !== 'ready' || maskIdx < 0 || nv.volumes.length <= maskIdx) return
     nv.setOpacity(maskIdx, maskVisible ? (ct ? maskOpacity : 1) : 0)
   }, [maskOpacity, maskVisible, status, maskIdx, ct])
 

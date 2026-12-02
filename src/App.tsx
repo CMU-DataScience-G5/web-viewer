@@ -11,8 +11,11 @@ import ReportPage from './pages/ReportPage'
 import SettingsPage from './pages/SettingsPage'
 import UploadPage from './pages/UploadPage'
 
-// NiiVue is most of the bundle; load it only when a case is opened, so the landing page stays light.
+// NiiVue is most of the bundle; load it only when a scan is opened, so the landing page stays light.
 const ViewerPage = lazy(() => import('./pages/ViewerPage'))
+const RunPage = lazy(() => import('./pages/RunPage'))
+
+const viewerFallback = <div className="empty" style={{ width: '100%' }}>Loading viewer…</div>
 
 const NAV = [
   { href: '#/upload', page: 'upload', label: 'New scan' },
@@ -37,14 +40,14 @@ function RunPill() {
 
 export default function App() {
   const route = useRoute()
-  const active = route.page === 'viewer' || route.page === 'report' ? 'history' : route.page
+  const active = route.page === 'viewer' || route.page === 'report' || route.page === 'run' ? 'history' : route.page
   const running = activeRuns(useRuns()).length
 
   useEffect(() => {
     document.title = running ? `(${running}) Segmenting… · ${BRAND}` : `${BRAND} · Chest CT segmentation`
   }, [running])
 
-  const mainClass = route.page === 'viewer' ? 'main main-full' : route.page === 'home' ? 'main main-bleed' : 'main'
+  const mainClass = route.page === 'viewer' || route.page === 'run' ? 'main main-full' : route.page === 'home' ? 'main main-bleed' : 'main'
 
   return (
     <div className={route.page === 'home' ? 'app app-home' : 'app'}>
@@ -69,8 +72,13 @@ export default function App() {
           {route.page === 'home' && <LandingPage />}
           {route.page === 'upload' && <UploadPage />}
           {route.page === 'viewer' && (
-            <Suspense fallback={<div className="empty" style={{ width: '100%' }}>Loading viewer…</div>}>
+            <Suspense fallback={viewerFallback}>
               <ViewerPage key={route.jobId} jobId={route.jobId} />
+            </Suspense>
+          )}
+          {route.page === 'run' && (
+            <Suspense fallback={viewerFallback}>
+              <RunPage key={route.runId} runId={route.runId} />
             </Suspense>
           )}
           {route.page === 'report' && <ReportPage key={route.jobId} jobId={route.jobId} />}
@@ -78,7 +86,7 @@ export default function App() {
           {route.page === 'settings' && <SettingsPage />}
         </ErrorBoundary>
       </main>
-      <Toasts hidden={route.page === 'history'} />
+      <Toasts hidden={route.page === 'history'} skipRunId={route.page === 'run' ? route.runId : undefined} />
     </div>
   )
 }

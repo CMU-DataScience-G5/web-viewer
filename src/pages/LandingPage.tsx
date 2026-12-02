@@ -14,7 +14,7 @@ const MODELS: { task: string; classes: string[] }[] = [
 
 const STEPS = [
   { n: '01', title: 'Upload a CT', text: 'Drop a 3D chest CT in NIfTI format and pick a model. Nothing to install.' },
-  { n: '02', title: 'The GPU does the work', text: 'A Swin UNETR model segments the scan on a cloud GPU. Keep browsing your cases while it runs.' },
+  { n: '02', title: 'The GPU does the work', text: 'A Swin UNETR model segments the scan on a cloud GPU. Look through the original scan while it runs.' },
   { n: '03', title: 'Review and report', text: 'Inspect the mask in 2D and 3D, jump from lesion to lesion, and export the measurements.' },
 ]
 
