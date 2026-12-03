@@ -205,7 +205,8 @@ label.field { display: flex; flex-direction: column; gap: 7px; font-size: 12px; 
 .run-done { border-color: color-mix(in srgb, var(--ok) 50%, transparent); background: linear-gradient(100deg, color-mix(in srgb, var(--ok) 12%, transparent), transparent 55%), var(--panel); }
 .run-error { border-color: color-mix(in srgb, var(--danger) 55%, transparent); background: linear-gradient(100deg, color-mix(in srgb, var(--danger) 10%, transparent), transparent 55%), var(--panel); }
 .run-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; flex: none; font-weight: 700; font-size: 18px; background: rgba(255, 143, 63, 0.14); color: var(--ember-3); }
-.run-icon .spinner { width: 18px; height: 18px; }
+.run-icon-loading { width: 64px; height: 64px; background: transparent; }
+.run-loading { display: block; width: 100%; height: 100%; object-fit: contain; }
 .run-done .run-icon { background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--ok); }
 .run-error .run-icon { background: color-mix(in srgb, var(--danger) 18%, transparent); color: var(--danger); }
 .run-body { display: flex; flex-direction: column; gap: 9px; flex: 1; min-width: 0; }

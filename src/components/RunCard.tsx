@@ -1,3 +1,4 @@
+import loadingAnimation from '../assets/brand/loading.gif'
 import { fmtBytes, fmtDuration } from '../lib/format'
 import { navigate, replaceRoute } from '../lib/router'
 import { cancelRun, dismissRun, useTick, type Run } from '../lib/runs'
@@ -22,8 +23,8 @@ export default function RunCard({ run, inViewer = false }: { run: Run; inViewer?
 
   return (
     <div className={`run run-${run.phase}`} style={{ '--task': taskColor(run.task) } as React.CSSProperties}>
-      <div className="run-icon" aria-hidden>
-        {active ? <span className="spinner" /> : run.phase === 'done' ? '✓' : '!'}
+      <div className={`run-icon${active ? ' run-icon-loading' : ''}`} aria-hidden>
+        {active ? <img className="run-loading" src={loadingAnimation} alt="" width={64} height={64} /> : run.phase === 'done' ? '✓' : '!'}
       </div>
       <div className="run-body">
         <div className="run-title">
